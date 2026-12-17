@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>স্বাধীনতা-উত্তর বাংলাদেশ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#2b1d10;color:#f3dfae;font-family:sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#app{display:flex;flex-direction:column;height:100%}
+#hd{background:#3e2711;border-bottom:2px solid #d4a94a;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#hd .t{font-size:15px;font-weight:bold;color:#e8c878;line-height:1.25}
+#hd .t small{display:block;font-weight:normal;font-size:11px;color:#c9a560}
+.badge{background:#c62828;color:#fff;font-size:11px;font-weight:bold;padding:3px 8px;border-radius:10px;white-space:nowrap}
+#stage{flex:1;position:relative;overflow:hidden;background:#2b1d10}
+#pg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;will-change:transform;background:#fff0}
+#ft{background:#3e2711;border-top:2px solid #d4a94a;padding:6px 8px;display:flex;align-items:center;gap:6px}
+#ft button{background:#d4a94a;color:#3e2711;border:0;border-radius:8px;font-size:18px;font-weight:bold;width:42px;height:38px}
+#ft button:active{background:#e8c878}
+#sl{flex:1;min-width:0;accent-color:#d4a94a;height:30px}
+#cnt{display:flex;align-items:center;gap:3px;font-size:13px;color:#e8c878;white-space:nowrap}
+#num{width:50px;height:32px;border:1px solid #d4a94a;background:#2b1d10;color:#f3dfae;border-radius:6px;text-align:center;font-size:14px;-webkit-user-select:text;user-select:text}
+#hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#000a;color:#fff;font-size:12px;padding:4px 10px;border-radius:12px;pointer-events:none;transition:opacity .6s}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hd">
+    <div class="t">স্বাধীনতা-উত্তর বাংলাদেশ<small>প্রথম খণ্ড · পিনাকী ভট্টাচার্য</small></div>
+    <span class="badge">এ্যাপঃ A.M.MORSHED</span>
+  </div>
+  <div id="stage"><img id="pg" alt="" draggable="false"><div id="hint">ডানে/বামে সোয়াইপ · ডাবল-ট্যাপে জুম</div></div>
+  <div id="ft">
+    <button id="pv" aria-label="আগের পৃষ্ঠা">‹</button>
+    <input id="sl" type="range" min="1" max="494" value="1">
+    <button id="nx" aria-label="পরের পৃষ্ঠা">›</button>
+    <div id="cnt"><input id="num" type="text" inputmode="numeric"><span id="tot"></span></div>
+  </div>
+</div>
+<script>
+(function(){
+var TOTAL=494, KEY='swadhinota_uttor_page';
+var BN='০১২৩৪৫৬৭৮৯';
+function bn(n){return String(n).replace(/[0-9]/g,function(d){return BN.charAt(d)});}
+function en(s){return String(s).replace(/[০-৯]/g,function(d){return BN.indexOf(d)});}
+var pg=document.getElementById('pg'), stage=document.getElementById('stage'),
+    sl=document.getElementById('sl'), num=document.getElementById('num'),
+    hint=document.getElementById('hint');
+document.getElementById('tot').textContent='/ '+bn(TOTAL);
+sl.max=TOTAL;
+var cur=1, s=1, tx=0, ty=0;
+try{var sv=parseInt(localStorage.getItem(KEY),10); if(sv>=1&&sv<=TOTAL)cur=sv;}catch(e){}
+
+function src(n){var t=String(n);while(t.length<3)t='0'+t;return 'pages/'+t+'.webp';}
+function apply(){pg.style.transform='translate('+tx+'px,'+ty+'px) scale('+s+')';}
+function clamp(){
+  var w=stage.clientWidth,h=stage.clientHeight;
+  if(s<=1){s=1;tx=0;ty=0;return;}
+  if(s>5)s=5;
+  tx=Math.min(0,Math.max(w-w*s,tx));
+  ty=Math.min(0,Math.max(h-h*s,ty));
+}
+function show(n){
+  if(n<1)n=1; if(n>TOTAL)n=TOTAL;
+  cur=n; s=1;tx=0;ty=0; apply();
+  pg.src=src(n);
+  sl.value=n; num.value=bn(n);
+  try{localStorage.setItem(KEY,String(n));}catch(e){}
+  var a=new Image();a.src=src(Math.min(TOTAL,n+1));
+  var b=new Image();b.src=src(Math.max(1,n-1));
+}
+document.getElementById('pv').onclick=function(){show(cur-1);};
+document.getElementById('nx').onclick=function(){show(cur+1);};
+sl.addEventListener('input',function(){num.value=bn(sl.value);});
+sl.addEventListener('change',function(){show(parseInt(sl.value,10));});
+function go(){var v=parseInt(en(num.value),10);if(v)show(v);else num.value=bn(cur);num.blur();}
+num.addEventListener('keydown',function(e){if(e.keyCode===13)go();});
+num.addEventListener('change',go);
+num.addEventListener('focus',function(){num.select();});
+
+/* touch: swipe, pan, pinch, double-tap */
+var t0=null, startDist=0, startS=1, lastTap=0, moved=false, sx=0, sy=0, otx=0, oty=0;
+function dist(a,b){var dx=a.clientX-b.clientX,dy=a.clientY-b.clientY;return Math.sqrt(dx*dx+dy*dy);}
+function rel(t){var r=stage.getBoundingClientRect();return {x:t.clientX-r.left,y:t.clientY-r.top};}
+stage.addEventListener('touchstart',function(e){
+  hint.style.opacity=0;
+  if(e.touches.length===2){
+    startDist=dist(e.touches[0],e.touches[1]);startS=s;t0=null;moved=true;
+  }else if(e.touches.length===1){
+    var t=e.touches[0];sx=t.clientX;sy=t.clientY;otx=tx;oty=ty;moved=false;t0=Date.now();
+  }
+},{passive:true});
+stage.addEventListener('touchmove',function(e){
+  e.preventDefault();
+  if(e.touches.length===2){
+    var d=dist(e.touches[0],e.touches[1]);
+    var ns=Math.max(1,Math.min(5,startS*d/startDist));
+    var a=rel(e.touches[0]),b=rel(e.touches[1]);
+    var cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+    tx=cx-(cx-tx)*(ns/s);ty=cy-(cy-ty)*(ns/s);s=ns;
+    clamp();apply();moved=true;
+  }else if(e.touches.length===1){
+    var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(Math.abs(dx)>8||Math.abs(dy)>8)moved=true;
+    if(s>1){tx=otx+dx;ty=oty+dy;clamp();apply();}
+  }
+},{passive:false});
+stage.addEventListener('touchend',function(e){
+  if(e.touches.length>0)return;
+  var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,now=Date.now();
+  if(!moved){
+    if(now-lastTap<300){
+      var p=rel(t);
+      if(s>1){s=1;tx=0;ty=0;}
+      else{var ns=2.5;tx=p.x-(p.x-tx)*ns;ty=p.y-(p.y-ty)*ns;s=ns;clamp();}
+      apply();lastTap=0;
+    }else lastTap=now;
+    return;
+  }
+  if(s<=1.02 && t0!==null && Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.3){
+    if(dx<0)show(cur+1);else show(cur-1);
+  }
+  t0=null;
+},{passive:true});
+
+/* desktop/keyboard helpers (for testing) */
+document.addEventListener('keydown',function(e){
+  if(document.activeElement===num)return;
+  if(e.key==='ArrowRight')show(cur+1);
+  if(e.key==='ArrowLeft')show(cur-1);
+});
+window.addEventListener('resize',function(){clamp();apply();});
+setTimeout(function(){hint.style.opacity=0;},3500);
+show(cur);
+})();
+</script>
+</body>
+</html>
